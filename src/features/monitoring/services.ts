@@ -17,7 +17,6 @@ export const LOG_SERVICE_OPTIONS = [
   'media-processing-long-service',
   'reel-indexing-service',
   'reel-indexing-long-service',
-  'payment-service',
   'mail-service',
   'ai-service',
   'rag-embedding',
