@@ -4,8 +4,17 @@ import { fetchApi, subscribeToSessionExpired } from '../../shared/api/client'
 
 type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated'
 
+export type AuthUser = {
+  id: string
+  email?: string
+  fullName?: string
+  username?: string | null
+  roles: string[]
+}
+
 type AuthContextValue = {
   status: AuthStatus
+  user: AuthUser | null
   loginError: string | null
   loginPending: boolean
   login: (email: string, password: string) => Promise<void>
@@ -15,8 +24,24 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null)
 const SESSION_RETRY_DELAY_MS = 3_000
 
+const parseAdminUser = (raw: unknown): AuthUser | null => {
+  if (!raw || typeof raw !== 'object') return null
+  const record = raw as Record<string, unknown>
+  if (typeof record.id !== 'string' || !Array.isArray(record.roles)) return null
+  const roles = record.roles.filter((role): role is string => typeof role === 'string')
+  if (!roles.includes('ADMIN')) return null
+  return {
+    id: record.id,
+    email: typeof record.email === 'string' ? record.email : undefined,
+    fullName: typeof record.fullName === 'string' ? record.fullName : undefined,
+    username: typeof record.username === 'string' ? record.username : null,
+    roles,
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('checking')
+  const [user, setUser] = useState<AuthUser | null>(null)
   const [loginError, setLoginError] = useState<string | null>(null)
   const [loginPending, setLoginPending] = useState(false)
 
@@ -38,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (cancelled) return
 
         if (response.status === 401 || response.status === 403) {
+          setUser(null)
           setStatus('unauthenticated')
           return
         }
@@ -47,9 +73,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return
         }
 
-        const user = (await response.json()) as { roles?: string[] }
+        const profile = parseAdminUser(await response.json())
         if (cancelled) return
-        setStatus(user.roles?.includes('ADMIN') === true ? 'authenticated' : 'unauthenticated')
+        setUser(profile)
+        setStatus(profile ? 'authenticated' : 'unauthenticated')
       } catch {
         scheduleRetry()
       }
@@ -67,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (status !== 'authenticated') return
 
     return subscribeToSessionExpired(() => {
+      setUser(null)
       setStatus('unauthenticated')
       setLoginError('Your admin session expired. Please sign in again.')
     })
@@ -93,12 +121,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      const user = (await profile.json()) as { roles?: string[] }
-      if (!user.roles?.includes('ADMIN')) {
+      const rawProfile = (await profile.json()) as { roles?: string[] }
+      const admin = parseAdminUser(rawProfile)
+      if (!admin) {
+        setUser(null)
         setLoginError('This account is not an administrator')
         return
       }
 
+      setUser(admin)
       setStatus('authenticated')
     } catch {
       setLoginError('Unable to reach the Velora API. Please try again.')
@@ -111,14 +142,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await fetchApi('/auth/logout', { method: 'POST' })
     } finally {
+      setUser(null)
       setStatus('unauthenticated')
       setLoginError(null)
     }
   }, [])
 
   const value = useMemo(
-    () => ({ status, loginError, loginPending, login, logout }),
-    [status, loginError, loginPending, login, logout],
+    () => ({ status, user, loginError, loginPending, login, logout }),
+    [status, user, loginError, loginPending, login, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

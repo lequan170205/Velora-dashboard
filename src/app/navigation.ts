@@ -8,6 +8,8 @@ import {
   Phone,
   ScrollText,
   Server,
+  ShieldCheck,
+  UserCog,
   Users,
   FlaskConical,
   type LucideIcon,
@@ -105,6 +107,23 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Overview",
         title: "Calls",
         icon: Gauge,
+      },
+    ],
+  },
+  {
+    label: "Administration",
+    items: [
+      {
+        to: "/admin/users",
+        label: "Users",
+        title: "Users",
+        icon: UserCog,
+      },
+      {
+        to: "/admin/data-protection",
+        label: "Data protection",
+        title: "Data protection",
+        icon: ShieldCheck,
       },
     ],
   },

@@ -24,6 +24,7 @@ import {
   CallsOverviewView,
   CallsProvider,
 } from "../features/calls";
+import { DataProtectionView, UsersView } from "../features/admin";
 import { isLogsLevel, openLogs } from "./flows";
 import { LoginScreen } from "./LoginScreen";
 import { useAuth } from "./providers/auth";
@@ -155,6 +156,8 @@ export const router = createHashRouter([
       { path: "alerts", element: <AlertsRoute /> },
       { path: "logs", element: <LogsRoute /> },
       { path: "calls", element: <CallsRoute /> },
+      { path: "admin/users", element: <UsersView /> },
+      { path: "admin/data-protection", element: <DataProtectionView /> },
       { path: "call-quality", element: <Navigate to="/calls" replace /> },
       { path: "recent-calls", element: <Navigate to="/calls" replace /> },
       { path: "timeline", element: <LegacyTimelineRoute /> },
