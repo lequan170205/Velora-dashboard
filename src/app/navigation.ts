@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   UserCog,
   Users,
-  FlaskConical,
   type LucideIcon,
 } from "lucide-react";
 
@@ -28,12 +27,6 @@ export type NavGroup = {
 };
 
 export const NAV_GROUPS: NavGroup[] = [
-  {
-    label: "Demo tools",
-    items: [
-      { to: "/stress-test", label: "Stress test", title: "Stress test", icon: FlaskConical },
-    ],
-  },
   {
     label: "Infrastructure",
     items: [

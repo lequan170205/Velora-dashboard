@@ -121,30 +121,7 @@ Do not use a wildcard CORS origin with credentialed requests.
 
 ## Stress test
 
-Open **Demo tools → Stress test** (`#/stress-test`) as an admin. Pick a scenario, a level (Light / Medium / Heavy, plus Max or Campus 10k high traffic) or edit the few fields, press **Run**. The result is **PASSED** or **FAILED** with the reason and a handful of numbers; **Download JSON** keeps them. **Max** (chat 300 msg/s, 6,000 sockets, 20 calls) pushes one scenario to its limit and is meant to find where things break; the load generator shares the homelab host with the server, so a Max failure may be the host's CPU. **Mixed** has four levels: Light, Medium, Campus 10k (the average hour, about 1 message per user per minute) and Campus 10k high traffic (same 2,000 sockets with twice the chat). On the homelab the high-traffic level passes 16/16 (ack p95 350 ms); 3,000 sockets with the same calls reached 1.2 to 1.8 s p95 on 2026-10-29, over the 1 s limit then in force (the three p95 limits became 2 s on 2026-11-13).
-
-| Scenario | What runs |
-|---|---|
-| Chat messages | 50 fixture users send messages into 20 rooms; every message must be acknowledged and delivered |
-| Socket connections | N authenticated sockets, held for a while, optionally dropped and reconnected all at once |
-| Calls | N concurrent 1-1 calls through signaling; with Chrome on the agent, real audio through the SFU |
-| Mixed | sockets + chat + short and long calls at the same time (the old `campus10k` idea, fewer knobs) |
-
-The page does not generate load itself. It talks, through the gateway (`/monitoring/stress/runs`, ADMIN only), to the **stress agent** on the server host. The agent starts the Node tools in `scripts/stress/` against the local gateway (`http://127.0.0.1`), so the numbers do not include Cloudflare, and the browser tab can be closed during a run.
-
-Start the agent on the server host (Node 20+, the private fixture manifest must be mode `0600` and is never copied into the repository):
-
-```bash
-pnpm stress:agent:build            # bundles .stress-agent/ (agent.mjs + bins/); copy it to the host
-node .stress-agent/agent.mjs --manifest ~/velora-chat-stress/manifest.json
-# real-audio calls (optional): --chrome "/path/to/Google Chrome for Testing" --lan-address 192.168.x.x
-```
-
-The agent listens on `127.0.0.1:18944`, runs one test at a time, accepts only requests from the gateway with an ADMIN token, and saves each raw report (counts and latencies, no credentials) under `~/velora-chat-stress/results/`. Fixture credentials live in a private temp file only while a tool runs.
-
-The scenarios, their fields and the verdict rules are defined once in `scripts/stress/agent/scenarios.mjs`; the page renders whatever the agent describes.
-
-Group calls (more than two people) are not covered yet: the call tools use pairs. To present a run, see [docs/STRESS-DEMO.md](docs/STRESS-DEMO.md): **Present** opens a full-screen view with live server charts and a one-click demo.
+The Stress test page, with its **Demo tools** group in the sidebar, was removed from the dashboard on 28 November 2026. The command-line tools below still run the same scenarios. The stress agent in `scripts/stress/agent/` and the gateway route `/monitoring/stress/runs` that served the page are no longer used by the dashboard.
 
 ## Command-line tools
 
